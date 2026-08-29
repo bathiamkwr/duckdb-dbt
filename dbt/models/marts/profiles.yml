@@ -1,0 +1,133 @@
+version: 2
+
+models:
+  - name: profiles
+    description: >
+      Enriched Twitter/X user profile model containing account creation
+      attributes, account age, cohorts, and other relevant information.
+
+    semantic_model:
+      enabled: true
+
+    agg_time_dimension: created_at
+
+    columns:
+
+      - name: user_id
+        description: "Unique Twitter/X user identifier."
+        entity:
+          type: primary
+
+      - name: screen_name
+        description: "Twitter/X screen name."
+        dimension:
+          type: categorical
+
+      - name: created_at
+        description: "Timestamp when the Twitter/X account was created."
+        granularity: day
+        dimension:
+          type: time
+
+      - name: created_date
+        description: "Account creation date."
+        dimension:
+          type: time
+        granularity: day
+
+      - name: created_week
+        description: "Week when the account was created."
+        dimension:
+          type: time
+        granularity: week
+
+      - name: created_month
+        description: "Month when the account was created."
+        dimension:
+          type: time
+        granularity: month
+
+      - name: created_quarter
+        description: "Quarter when the account was created."
+        dimension:
+          type: time
+        granularity: quarter
+
+      - name: created_year
+        description: "Year when the account was created."
+        dimension:
+          type: time
+        granularity: year
+
+      - name: created_day_name
+        description: "Day of week when the account was created."
+        dimension:
+          type: categorical
+
+      - name: created_month_name
+        description: "Month when the account was created."
+        dimension:
+          type: categorical
+
+      - name: account_age_bucket
+        description: "Age bucket of the Twitter/X account."
+        dimension:
+          type: categorical
+
+
+    metrics:
+
+      - name: profiles_count
+        description: "Total number of profiles."
+        type: simple
+        agg: count
+        expr: 1
+
+      - name: unique_profiles
+        description: "Number of unique Twitter/X users."
+        type: simple
+        agg: count_distinct
+        expr: user_id
+
+      - name: profiles_created
+        description: "Number of profiles created over time."
+        type: simple
+        agg: count
+        expr: 1
+        agg_time_dimension: created_at
+
+      - name: average_account_age_days
+        description: "Average age of Twitter/X accounts in days."
+        type: simple
+        agg: average
+        expr: account_age_days
+
+      - name: maximum_account_age_days
+        description: "Age in days of the oldest account."
+        type: simple
+        agg: max
+        expr: account_age_days
+
+      - name: minimum_account_age_days
+        description: "Age in days of the newest account."
+        type: simple
+        agg: min
+        expr: account_age_days
+
+      - name: average_screen_name_length
+        description: "Average screen-name length."
+        type: simple
+        agg: average
+        expr: screen_name_length
+
+      - name: maximum_screen_name_length
+        description: "Longest screen name."
+        type: simple
+        agg: max
+        expr: screen_name_length
+
+      - name: minimum_screen_name_length
+        description: "Shortest screen name."
+        type: simple
+        agg: min
+        expr: screen_name_length

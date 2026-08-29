@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>runwatch · dbt run monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Rail -->
+  <nav class="rail">
+    <div class="rail-brand">
+      <span class="rail-brand__mark">⟠</span>
+      <span class="rail-brand__text">runwatch</span>
+    </div>
+    <div class="rail-tabs" role="tablist">
+      <button class="rail-tab is-active" data-tab="overview" role="tab" aria-selected="true">
+        <span class="rail-tab__icon">◆</span><span>Overview</span>
+      </button>
+      <button class="rail-tab" data-tab="failures" role="tab" aria-selected="false">
+        <span class="rail-tab__icon">✕</span><span>Failures</span>
+        <span class="rail-tab__badge" id="failBadge" hidden>0</span>
+      </button>
+      <button class="rail-tab" data-tab="timeline" role="tab" aria-selected="false">
+        <span class="rail-tab__icon">▬</span><span>Timeline</span>
+      </button>
+      <button class="rail-tab" data-tab="lineage" role="tab" aria-selected="false">
+        <span class="rail-tab__icon">⌥</span><span>Lineage</span>
+      </button>
+    </div>
+    <div class="rail-foot">
+      <div class="rail-run" id="runMeta" hidden>
+        <div class="rail-run__label">Invocation</div>
+        <div class="rail-run__value" id="runInvocation">—</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="pageTitle">Overview</h1>
+        <p id="pageSub" class="topbar-sub">Upload a dbt run to see status, timing and lineage.</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="path-field">
+          <span class="path-field__prefix">target dir</span>
+          <input type="text" id="targetPathInput" class="path-field__input"
+                 placeholder="e.g. ./target or http://localhost:8000/target" />
+          <button class="btn btn--primary btn--small" id="btnLoadPath">Load</button>
+        </div>
+        <button class="btn btn--ghost btn--small" id="btnConnectFolder" hidden>Connect folder…</button>
+        <button class="btn btn--ghost btn--small" id="btnRefreshPath" hidden title="Reload from the same source">⟳</button>
+        <details class="manual-upload">
+          <summary>Upload files manually</summary>
+          <div class="manual-upload__body">
+            <label class="uploader">
+              <input type="file" id="fileManifest" accept="application/json,.json" hidden />
+              <span class="uploader__dot" id="dotManifest"></span>
+              manifest.json
+            </label>
+            <label class="uploader">
+              <input type="file" id="fileRunResults" accept="application/json,.json" hidden />
+              <span class="uploader__dot" id="dotRunResults"></span>
+              run_results.json
+            </label>
+          </div>
+        </details>
+      </div>
+    </header>
+    <p class="path-status" id="pathStatus" hidden></p>
+
+    <div class="content" id="content">
+
+      <!-- Empty state -->
+      <section id="emptyState" class="empty">
+        <div class="empty__glyph">⟠</div>
+        <h2>No run loaded yet</h2>
+        <p>Point <code>target dir</code> above at your dbt project's <code>target/</code> folder (served over
+          http, or connected as a local folder), or upload the two JSON files manually.</p>
+        <p class="empty__hint">See the README for exactly where dbt writes these files, and how to set the path.</p>
+      </section>
+
+      <!-- OVERVIEW -->
+      <section class="panel" data-panel="overview" hidden>
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card__head">
+              <h3>Status breakdown</h3>
+            </div>
+            <div id="statusBars" class="status-bars"></div>
+          </div>
+          <div class="card">
+            <div class="card__head">
+              <h3>Slowest models</h3>
+            </div>
+            <table class="table table--compact" id="slowestTable">
+              <thead><tr><th>Model</th><th>Duration</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__head">
+            <h3>Run details</h3>
+          </div>
+          <div class="details-grid" id="runDetails"></div>
+        </div>
+      </section>
+
+      <!-- FAILURES -->
+      <section class="panel" data-panel="failures" hidden>
+        <div class="card">
+          <div class="card__head">
+            <h3>Failed &amp; errored models</h3>
+            <span class="card__hint" id="failCount"></span>
+          </div>
+          <div id="failuresList" class="failures-list"></div>
+        </div>
+      </section>
+
+      <!-- TIMELINE -->
+      <section class="panel" data-panel="timeline" hidden>
+        <div class="card">
+          <div class="card__head">
+            <h3>Execution timeline</h3>
+            <span class="card__hint">Ordered by start time · bar width = duration · lane = thread</span>
+          </div>
+          <div class="timeline-wrap">
+            <div class="timeline-scale" id="timelineScale"></div>
+            <div class="timeline-body" id="timelineBody"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LINEAGE -->
+      <section class="panel" data-panel="lineage" hidden>
+        <div class="card lineage-card">
+          <div class="card__head">
+            <h3>Model lineage</h3>
+            <span class="card__hint">Left → right = run order by dependency depth. Click a node.</span>
+          </div>
+          <div class="lineage-wrap">
+            <div class="lineage-canvas" id="lineageCanvas"></div>
+            <aside class="lineage-detail" id="lineageDetail">
+              <p class="lineage-detail__empty">Select a model to see its upstream and downstream dependencies.</p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+name: 'dbt'
+
+config-version: 2
+version: '2.0'
+
+profile: 'dbt'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+analysis-paths: ["analysis"]
+macro-paths: ["macros"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_modules"
+  - "logs"
+
+models:
+  dbt:
+    +materialized: table
+    staging:
+      +materialized: view

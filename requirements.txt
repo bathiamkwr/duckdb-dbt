@@ -1,0 +1,7 @@
+duckcli
+dbt-duckdb
+dbt-core==2.0.0-alpha.1
+sqlfluff
+duckdb-engine
+rich
+cachetools
